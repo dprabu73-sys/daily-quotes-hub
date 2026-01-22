@@ -1,0 +1,1162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Daily Quotes Hub — Share to WhatsApp</title>
+  <meta name="description" content="Daily inspirational quotes with quick WhatsApp sharing, copy, and downloadable image cards. Installable PWA." />
+  <meta name="theme-color" content="#128C7E" />
+  <meta property="og:title" content="Daily Quotes Hub" />
+  <meta property="og:description" content="Share inspiration to your WhatsApp groups quickly." />
+  <meta property="og:image" content="" id="og-image-meta" />
+  <style>
+    /* CSS variables for quick theming */
+    :root{
+      --bg1: #128C7E;
+      --bg2: #075E54;
+      --accent: #25D366;
+      --card-bg: #ffffff;
+      --muted: #777;
+      --max-width: 820px;
+      --radius: 12px;
+      --shadow: 0 6px 22px rgba(0,0,0,0.14);
+      --focus: 0 0 0 4px rgba(18,140,126,0.12);
+      --font-sans: -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:var(--font-sans);
+      background:linear-gradient(135deg,var(--bg1) 0%,var(--bg2) 100%);
+      color:#222;
+      display:flex;
+      align-items:flex-start;
+      justify-content:center;
+      padding:20px;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      min-height:100vh;
+    }
+
+    .container{
+      width:100%;
+      max-width:var(--max-width);
+      margin:0 auto;
+    }
+
+    header.app-header{
+      color:white;
+      padding:18px;
+      border-radius:var(--radius);
+      background:rgba(255,255,255,0.06);
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      margin-bottom:18px;
+    }
+    header .title-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    h1{font-size:1.5rem;margin:0;display:flex;align-items:center;gap:10px}
+    p.lead{margin:0;opacity:0.95}
+    .meta-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+    main {
+      display:grid;
+      grid-template-columns: 1fr 380px;
+      gap:18px;
+    }
+
+    /* Left column */
+    .panel{
+      background:var(--card-bg);
+      border-radius:var(--radius);
+      padding:16px;
+      box-shadow:var(--shadow);
+    }
+
+    .quote-card {
+      border-left:6px solid var(--bg1);
+      padding:18px;
+      border-radius:10px;
+      position:relative;
+      background: #fff;
+    }
+    .quote-mark {
+      position:absolute;
+      left:12px;
+      top:-8px;
+      font-size:3rem;
+      opacity:0.08;
+      color:var(--bg1);
+    }
+
+    .quote-text{
+      font-size:1.25rem;
+      line-height:1.5;
+      margin-bottom:12px;
+      text-align:center;
+      font-style:italic;
+      color:#111;
+    }
+    .quote-author{ text-align:right;color:var(--bg1); font-weight:600}
+
+    .controls { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap }
+    .btn{
+      appearance:none;
+      border:0;
+      padding:10px 12px;
+      border-radius:8px;
+      cursor:pointer;
+      font-weight:600;
+    }
+    .btn-primary{ background:linear-gradient(135deg,var(--bg1),var(--bg2)); color:white }
+    .btn-ghost{ background:#f5f5f5; color:#222; border:1px solid #e6e6e6 }
+    .btn-accent{ background:var(--accent); color:white }
+
+    .btn:focus{ outline:none; box-shadow:var(--focus); }
+
+    .format-toggle{ display:flex; gap:6px; }
+    .format-toggle button{ padding:6px 10px; border-radius:999px; font-size:0.9rem }
+    .format-toggle .active{ background:var(--accent); color:white; border:1px solid var(--accent) }
+
+    /* Right column */
+    .preview {
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+    .whatsapp-preview{
+      background:#e5ddd5;
+      border-radius:10px;
+      padding:12px;
+      min-height:120px;
+      font-family:inherit;
+      white-space:pre-wrap;
+      overflow:auto;
+    }
+
+    .input-group{ margin-bottom:12px }
+    label{ display:block; margin-bottom:6px; font-weight:600; color:#444; font-size:0.9rem }
+    input[type="text"], select{
+      width:100%;
+      padding:10px 12px;
+      border-radius:8px;
+      border:1px solid #ddd;
+      font-size:0.95rem;
+    }
+    input[type="text"]:focus{ outline:none; box-shadow:var(--focus); border-color:var(--bg1) }
+
+    .history-list{ max-height:240px; overflow:auto; display:flex; flex-direction:column; gap:8px; }
+    .history-item{
+      display:flex; gap:10px; align-items:flex-start; padding:10px; background:#fafafa;border-radius:8px;border-left:4px solid var(--accent);
+    }
+    .history-item .meta{ flex:1 }
+    .small{ font-size:0.86rem; color:var(--muted) }
+
+    footer.app-footer{ margin-top:18px; color:#fff; text-align:center; opacity:0.95; font-size:0.9rem }
+
+    /* Responsive */
+    @media (max-width:980px){
+      main{ grid-template-columns: 1fr; }
+    }
+
+    /* ---------------- WELCOME OVERLAY ---------------- */
+    #welcome-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+    }
+    #welcome-overlay.show { display: flex; }
+    .welcome-card {
+      background: white;
+      border-radius: 16px;
+      padding: 26px 22px;
+      max-width: 460px;
+      width: 92%;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+    }
+    .welcome-emoji { font-size: 2.6em; margin-bottom: 8px; }
+    .welcome-card h2 { color: var(--bg1); margin-bottom: 10px; }
+    .welcome-text { font-size: 0.95em; color: #444; line-height: 1.6; margin-bottom: 12px; }
+    .welcome-credit { font-size: 0.9em; color: #666; margin-bottom: 14px; }
+    .welcome-actions { display:flex; gap:10px; justify-content:center; margin-top:8px; }
+    .welcome-btn { background: linear-gradient(135deg,var(--bg1),var(--bg2)); color: white; padding:10px 18px; border-radius:999px; border:0; cursor:pointer; }
+    .welcome-secondary { background:#f0f0f0; color:#222; padding:10px 14px; border-radius:8px; border:0; cursor:pointer; }
+
+  </style>
+</head>
+<body>
+  <!-- WELCOME OVERLAY -->
+  <div id="welcome-overlay" role="dialog" aria-modal="true" aria-labelledby="welcome-title" aria-hidden="true">
+    <div class="welcome-card" role="document">
+      <div class="welcome-emoji" aria-hidden="true">🌸</div>
+      <h2 id="welcome-title">Welcome, Ms. Dollareen Peters</h2>
+      <p class="welcome-text">
+        It’s a pleasure to have you here. This Daily Quotes Hub was prepared to share short inspirations with your teams.
+      </p>
+      <p class="welcome-credit">
+        Developed with care by <strong>Prabu Dhanapal</strong>
+      </p>
+      <div class="welcome-actions">
+        <button class="welcome-btn" id="welcome-continue">Continue</button>
+        <button class="welcome-secondary" id="welcome-hide-today">Don't show again today</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container" id="app">
+    <header class="app-header" role="banner">
+      <div class="title-row">
+        <h1>💬 Daily Quotes Hub</h1>
+        <div class="meta-row">
+          <div id="current-date" aria-live="polite"></div>
+          <button class="btn btn-ghost" id="install-btn" style="display:none">Install</button>
+        </div>
+      </div>
+      <p class="lead">Share short daily inspiration to WhatsApp groups. Tap "Download PNG" to send a card image or use Web Share where supported.</p>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <div class="format-toggle" role="tablist" aria-label="Message format">
+          <button id="mode-classic" role="tab" aria-selected="true">Classic</button>
+          <button id="mode-single" role="tab" aria-selected="false">Single-line</button>
+        </div>
+        <div style="margin-left:auto;display:flex;gap:8px">
+          <button class="btn btn-ghost" id="prev-btn" title="Previous quote (Left arrow)">⬅ Prev</button>
+          <button class="btn btn-ghost" id="today-btn" title="Today's quote">📅 Today</button>
+          <button class="btn btn-ghost" id="next-btn" title="Next quote (Right arrow)">Next ➡</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- LEFT: Quote card and actions -->
+      <section class="panel" aria-labelledby="quote-heading">
+        <h2 id="quote-heading" style="margin-top:0">Today's Quote</h2>
+
+        <article class="quote-card" aria-live="polite">
+          <div class="quote-mark">"</div>
+          <div class="quote-text" id="quote-text">Loading…</div>
+          <div class="quote-author" id="quote-author">— …</div>
+          <div class="small" id="quote-meta" style="text-align:center;margin-top:8px;color:var(--muted)"></div>
+        </article>
+
+        <div class="controls" style="margin-top:12px">
+          <button class="btn btn-primary" id="share-btn" aria-label="Share">📤 Share</button>
+          <button class="btn btn-accent" id="whatsapp-btn" aria-label="Share to WhatsApp">WhatsApp</button>
+          <button class="btn btn-ghost" id="copy-btn" aria-label="Copy text">📋 Copy</button>
+          <button class="btn btn-ghost" id="download-btn" aria-label="Download PNG">⬇️ Download PNG</button>
+        </div>
+
+        <div style="margin-top:14px">
+          <label style="font-weight:700">Card style</label>
+          <select id="card-style">
+            <option value="clean">Clean (white)</option>
+            <option value="green">Green (accent)</option>
+            <option value="image">Image background</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- RIGHT: Preview, group input, history -->
+      <aside class="preview">
+        <div class="panel" aria-labelledby="preview-heading">
+          <h3 id="preview-heading" style="margin-top:0">Preview</h3>
+          <div class="whatsapp-preview" id="whatsapp-preview" tabindex="0" aria-label="Message preview">Loading…</div>
+          <div style="display:flex;gap:8px;margin-top:10px;align-items:center">
+            <div style="flex:1">
+              <label for="group-input">WhatsApp group name (optional)</label>
+              <input id="group-input" type="text" placeholder="Team Motivation, Family…" aria-label="WhatsApp group name" autocomplete="off">
+              <div class="suggestions" id="suggestions" style="display:none"></div>
+            </div>
+            <div>
+              <button class="btn btn-primary" id="save-group-btn" title="Save group">💾</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" aria-labelledby="history-heading">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <h3 id="history-heading" style="margin:0">Today's sends</h3>
+            <div class="small" id="send-count">0</div>
+          </div>
+          <div class="history-list" id="history-list" aria-live="polite">
+            <div class="small" style="padding:12px 0">No quotes sent yet today.</div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="app-footer">
+      Built for quick sharing • Keyboard: ← → to change, Enter to share
+    </footer>
+  </div>
+
+  <!-- QUOTES data: keep this editable; format: MM/DD/YYYY -->
+  <script>
+    // NOTE: You can replace this array with a remote fetch or JSON file in production.
+    const QUOTES_RAW = [{ date:"01/01/2026", quote:"No one can make you feel inferior without your consent. Never give it.", author:"Eleanor Roosevelt" },
+  { date:"01/02/2026", quote:"Life is not about waiting for the storms to pass. It’s about learning how to dance in the rain.", author:"Vivian Greene" },
+  { date:"01/03/2026", quote:"It was a high counsel that I once heard given to a young person, always do what you are afraid to do.", author:"Ralph Waldo Emerson" },
+  { date:"01/04/2026", quote:"You’ve got to follow your passion. You’ve got to figure out what it is you love, who you really are. And have the courage to do that. I believe that the only courage anybody ever needs is the courage to follow your own dreams.", author:"Oprah Winfrey" },
+  { date:"01/05/2026", quote:"What the caterpillar calls the end of the world, the master calls a butterfly.", author:"Richard Bach" },
+  { date:"01/06/2026", quote:"I have not failed. I’ve just found 10,000 ways that won’t work.", author:"Thomas Edison" },
+  { date:"01/07/2026", quote:"We tend to forget that happiness doesn’t come as a result of getting something we don’t have, but rather of recognizing and appreciating what we do have.", author:"Friedrich Koenig" },
+  { date:"01/08/2026", quote:"Nobody can go back and start a new beginning, but anyone can start today and make a new ending.", author:"Maria Robinson" },
+  { date:"01/09/2026", quote:"Take care of your body. It’s the only place you have to live.", author:"Jim Rohn" },
+  { date:"01/10/2026", quote:"Death is not the greatest loss in life. The greatest loss is what dies inside us while we live.", author:"Norman Cousins" },
+  { date:"01/11/2026", quote:"Most folks are about as happy as they make up their minds to be.", author:"Abraham Lincoln" },
+  { date:"01/12/2026", quote:"There is only one happiness in life, to love and be loved.", author:"George Sand" },
+  { date:"01/13/2026", quote:"If you can get 1 percent better each day for one year, you’ll end up thirty-seven times better by the time you’re done.", author:"James Clear" },
+  { date:"01/14/2026", quote:"When it’s not fun, you do what you need to do anyway. When you achieve results, it’s incredibly fun.", author:"Mads Rasmussen" },
+  { date:"01/15/2026", quote:"Our potential is one thing. What we do with it is quite another.", author:"Angela Duckworth" },
+  { date:"01/16/2026", quote:"Die with memories, not dreams.", author:"Jeremiah Say" },
+  { date:"01/17/2026", quote:"I don’t need it to be easy, I need it to be worth it.", author:"Lil Wayne" },
+  { date:"01/18/2026", quote:"Everything you’ve ever wanted is on the other side of fear.", author:"George Addair" },
+  { date:"01/19/2026", quote:"Don’t be afraid of death; be afraid of an unlived life. You don’t have to live forever, you just have to live.", author:"Natalie Babbitt" },
+  { date:"01/20/2026", quote:"The more you know who you are, and what you want, the less you let things upset you.", author:"Stephanie Perkins" },
+  { date:"01/21/2026", quote:"Life shrinks or expands in proportion to one’s courage.", author:"Anais Nin" },
+  { date:"01/22/2026", quote:"Be brave enough to live the life of your dreams according to your vision and purpose instead of the expectations and opinions of others.", author:"Roy T. Bennett" },
+  { date:"01/23/2026", quote:"Don’t you think it’s better to be extremely happy for a short while, even if you lose it, than to be just okay for your whole life?", author:"Audrey Niffenegger" },
+  { date:"01/24/2026", quote:"You couldn’t relive your life, skipping the awful parts, without losing what made it worthwhile. You had to accept it as a whole–like the world, or the person you loved.", author:"Stewart O’Nan" },
+  { date:"01/25/2026", quote:"Mastering others is strength. Mastering yourself is true power.", author:"Lao Tzu" },
+  { date:"01/26/2026", quote:"Don’t waste your time with explanations: people only hear what they want to hear.", author:"Paulo Coelho" },
+  { date:"01/27/2026", quote:"Love does not make the world go round. Love is what makes the ride worthwhile.", author:"Franklin P. Jones" },
+  { date:"01/28/2026", quote:"Seek opportunity, not security. A boat in a harbor is safe, but in time its bottom will rot out.", author:"H. Jackson Brown, Jr." },
+  { date:"01/29/2026", quote:"Courage is not the absence of fear, but rather the judgement that something else is more important than fear.", author:"Ambrose Redmoon" },
+  { date:"01/30/2026", quote:"Remember that failure is an event, not a person.", author:"Zig Ziglar" },
+  { date:"01/31/2026", quote:"Do not wait to strike till the iron is hot; but make it hot by striking.", author:"William B. Sprague" },
+  { date:"02/01/2026", quote:"If you don’t like something, change it; if you can’t change it, change the way you think about it.", author:"Mary Engelbreit" },
+  { date:"02/02/2026", quote:"The easiest thing in the world to be is you. The most difficult thing to be is what other people want you to be. Don’t let them put you in that position.", author:"Leo Buscaglia" },
+  { date:"02/03/2026", quote:"Don’t ask yourself what the world needs; ask yourself what makes you come alive. And then go and do that. Because what the world needs is people who have come alive.", author:"Harold Thurman" },
+  { date:"02/04/2026", quote:"Most of the important things in the world have been accomplished by people who have kept on trying when there seemed to be no hope at all.", author:"Dale Carnegie" },
+  { date:"02/05/2026", quote:"No one really knows why they are alive until they know what they’d die for.", author:"Martin Luther King, Jr." },
+  { date:"02/06/2026", quote:"Every struggle in your life has shaped you into the person you are today. Be thankful for the hard times, they can only make you stronger.", author:"Keanu Reeves" },
+  { date:"02/07/2026", quote:"Go live a life worth living where, in the end, you’ll be able to say, “I’m glad I did,” not “I wish I had.”", author:"Gary Keller" },
+  { date:"02/08/2026", quote:"If being happy is important to you, try this instead of regretting all you lack, celebrate all you’ve got.", author:"Brian Vaszily" },
+  { date:"02/09/2026", quote:"Everyone wants to live on top of the mountain, but all the happiness and growth occurs while you’re climbing it.", author:"Andy Rooney" },
+  { date:"02/10/2026", quote:"Action may not bring happiness but there is no happiness without action.", author:"William James" },
+  { date:"02/11/2026", quote:"You learn more from failure than from successes. Don’t let it stop you. Failure builds character.", author:"Unknown" },
+  { date:"02/12/2026", quote:"I cannot say whether things will get better if we change; what I can say is they must change if they are to get better.", author:"Georg C. Lichtenberg" },
+  { date:"02/13/2026", quote:"Success is not final, failure is not fatal: it is the courage to continue that counts.", author:"Winston Churchill" },
+  { date:"02/14/2026", quote:"I really don’t think life is about the I-could-have-beens. Life is only about the I-tried-to-do. I don’t mind the failure, but I can’t imagine that I’d forgiven myself if I didn’t try.", author:"Nikki Giovanni" },
+  { date:"02/15/2026", quote:"It is one of the most beautiful compensations of this life that no man can sincerely try to help another without helping himself.", author:"Ralph Waldo Emerson" },
+  { date:"02/16/2026", quote:"Somebody should tell us, right at the start of our lives, that we are dying. Then we might live life to the limit, every minute of every day. Do it! I say. Whatever you want to do, do it now! There are only so many tomorrows.", author:"Pope Paul VI" },
+  { date:"02/17/2026", quote:"What lies behind us and what lies before us are tiny matters compared to what lies within us.", author:"Ralph Waldo Emerson" },
+  { date:"02/18/2026", quote:"It is not because things are difficult that we do not dare, it is because we do not dare that they are difficult.", author:"Seneca" },
+  { date:"02/19/2026", quote:"It’s not whether you get knocked down. It’s whether you get up again.", author:"Vince Lombardi" },
+  { date:"02/20/2026", quote:"Become the kind of leader that people would follow voluntarily; even if you had no title or position.", author:"Brian Tracy" },
+  { date:"02/21/2026", quote:"Twenty years from now you will be more disappointed by the things that you didn’t do than by the ones you did do, so throw off the bowlines, sail away from safe harbor, catch the trade winds in your sails. Explore, Dream, Discover.", author:"Mark Twain" },
+  { date:"02/22/2026", quote:"A person who never made a mistake never tried anything new.", author:"Albert Einstein" },
+  { date:"02/23/2026", quote:"A true leader has the confidence to stand alone, the courage to make tough decisions, and the compassion to listen to the needs of others.", author:"Douglas MacArthur" },
+  { date:"02/24/2026", quote:"Try not to become a person of success, but rather try to become a person of value.", author:"Albert Einstein" },
+  { date:"02/25/2026", quote:"Great minds discuss ideas; average minds discuss events; small minds discuss people.", author:"Eleanor Roosevelt" },
+  { date:"02/26/2026", quote:"If you don't value your time, neither will others. Stop giving away your time and talents--start charging for it.", author:"Kim Garst" },
+  { date:"02/27/2026", quote:"A successful man is one who can lay a firm foundation with the bricks others have thrown at him.", author:"David Brinkley" },
+  { date:"02/28/2026", quote:"No one can make you feel inferior without your consent.", author:"Eleanor Roosevelt" },
+  { date:"03/01/2026", quote:"What seems to us as bitter trials are often blessings in disguise.", author:"Oscar Wilde" },
+  { date:"03/02/2026", quote:"The meaning of life is to find your gift. The purpose of life is to give it away.", author:"Unknown" },
+  { date:"03/03/2026", quote:"When you stop chasing the wrong things, you give the right things a chance to catch you.", author:"Lolly Daskal" },
+  { date:"03/04/2026", quote:"Happiness is a butterfly, which when pursued, is always beyond your grasp, but which, if you will sit down quietly, may alight upon you.", author:"Nathaniel Hawthorne" },
+  { date:"03/05/2026", quote:"If you can't explain it simply, you don't understand it well enough.", author:"Albert Einstein" },
+  { date:"03/06/2026", quote:"You can do anything, but not everything.", author:"Unknown" },
+  { date:"03/07/2026", quote:"Life is not about finding yourself. Life is about creating yourself.", author:"Lolly Daskal" },
+  { date:"03/08/2026", quote:"Success is the sum of small efforts, repeated day-in and day-out.", author:"Robert Collier" },
+  { date:"03/09/2026", quote:"People often say that motivation doesn't last. Well, neither does bathing--that's why we recommend it daily.", author:"Zig Ziglar" },
+  { date:"03/10/2026", quote:"Whenever you find yourself on the side of the majority, it is time to pause and reflect.", author:"Mark Twain" },
+  { date:"03/11/2026", quote:"Develop success from failures. Discouragement and failure are two of the surest stepping stones to success.", author:"Dale Carnegie" },
+  { date:"03/12/2026", quote:"The number one reason people fail in life is because they listen to their friends, family, and neighbors.", author:"Napoleon Hill" },
+  { date:"03/13/2026", quote:"I don't want to get to the end of my life and find that I lived just the length of it. I want to have lived the width of it as well.", author:"Diane Ackerman" },
+  { date:"03/14/2026", quote:"People rarely succeed unless they have fun in what they are doing.", author:"Dale Carnegie" },
+  { date:"03/15/2026", quote:"Our greatest fear should not be of failure but of succeeding at things in life that don't really matter.", author:"Francis Chan" },
+  { date:"03/16/2026", quote:"You've got to get up every morning with determination if you're going to go to bed with satisfaction.", author:"George Lorimer" },
+  { date:"03/17/2026", quote:"What would you do if you weren't afraid.", author:"Spencer Johnson" },
+  { date:"03/18/2026", quote:"Little minds are tamed and subdued by misfortune; but great minds rise above it.", author:"Washington Irving" },
+  { date:"03/19/2026", quote:"It does not matter how slowly you go as long as you do not stop.", author:"Confucius" },
+  { date:"03/20/2026", quote:"Be not afraid of life. Believe that life is worth living, and your belief will help create the fact.", author:"William James" },
+  { date:"03/21/2026", quote:"When I stand before God at the end of my life, I would hope that I would not have a single bit of talent left and could say, I used everything you gave me.", author:"Erma Bombeck" },
+  { date:"03/22/2026", quote:"Even if you’re on the right track, you’ll get run over if you just sit there.", author:"Will Rogers" },
+  { date:"03/23/2026", quote:"Luck is a dividend of sweat. The more you sweat, the luckier you get.", author:"Ray Kroc" },
+  { date:"03/24/2026", quote:"You may find the worst enemy or best friend in yourself.", author:"English Proverb" },
+  { date:"03/25/2026", quote:"Courage is the first of human qualities because it is the quality which guarantees all others.", author:"Winston Churchill" },
+  { date:"03/26/2026", quote:"Though no one can go back and make a brand new start, anyone can start from now and make a brand new ending.", author:"Carl Bard" },
+  { date:"03/27/2026", quote:"Speak less than you know; have more than you show.", author:"William Shakespeare" },
+  { date:"03/28/2026", quote:"Every noble work is at first impossible.", author:"Thomas Carlyle" },
+  { date:"03/29/2026", quote:"Our lives begin to end the day we become silent about things that matter.", author:"Martin Luther King Jr." },
+  { date:"03/30/2026", quote:"Fall seven times and stand up eight.", author:"Japanese Proverb" },
+  { date:"03/31/2026", quote:"I am not a product of my circumstances. I am a product of my decisions.", author:"Stephen Covey" },
+  { date:"04/01/2026", quote:"I recommend that you take care of the minutes; for hours will take care of themselves.", author:"Lord Chesterfield" },
+  { date:"04/02/2026", quote:"It is better to have lived one day as a tiger than a thousand years as a sheep.", author:"Tibetan saying" },
+  { date:"04/03/2026", quote:"It’s not the years in your life that count. It’s the life in your years.", author:"Abraham Lincoln" },
+  { date:"04/04/2026", quote:"Life is not measured by the number of breaths we take, but by the moments that take our breath away.", author:"Maya Angelou" },
+  { date:"04/05/2026", quote:"The two most important days in your life are the day you are born and the day you find out why.", author:"Mark Twain" },
+  { date:"04/06/2026", quote:"Whatever you are, be a good one.", author:"Abraham Lincoln" },
+  { date:"04/07/2026", quote:"You will never find time for anything. If you want time you must make it.", author:"Charles Buxton" },
+  { date:"04/08/2026", quote:"Neither success nor failure are ever final.", author:"Roger Babson" },
+  { date:"04/09/2026", quote:"Change your thoughts and you change your world.", author:"Norman Vincent Peale" },
+  { date:"04/10/2026", quote:"You are not defined by your past. You are prepared by your past.", author:"Joel Osteen" },
+  { date:"04/11/2026", quote:"Nobody can go back and start a new beginning, but anyone can start today and make a new ending.", author:"Maria Robinson" },
+  { date:"04/12/2026", quote:"Don’t worry about failure; you only need to be right once.", author:"Drew Houston" },
+  { date:"04/13/2026", quote:"Don’t ask what the world needs. Ask what makes you come alive, and go do it. Because what the world needs is people who have come alive.", author:"Howard Thurman" },
+  { date:"04/14/2026", quote:"The art of leadership is saying no, not saying yes. It is very easy to say yes.", author:"Tony Blair" },
+  { date:"04/15/2026", quote:"What you do has a far greater impact than what you say.", author:"Stephen Covey" },
+  { date:"04/16/2026", quote:"Certain things catch your eye, but pursue only those that capture the heart.", author:"Ancient Indian Proverb" },
+  { date:"04/17/2026", quote:"Challenges are what make life interesting and overcoming them is what makes life meaningful.", author:"Joshua J. Marine" },
+  { date:"04/18/2026", quote:"Destiny is no matter of chance. It is a matter of choice. It is not a thing to be waited for; it is a thing to be achieved.", author:"William Jennings Bryan" },
+  { date:"04/19/2026", quote:"Discipline is the bridge between goals and accomplishment.", author:"Jim Rohn" },
+  { date:"04/20/2026", quote:"Do not confuse motion and progress. A rocking horse keeps moving but does not make any progress.", author:"Alfred A. Montapert" },
+  { date:"04/21/2026", quote:"Do what you can, where you are, with what you have.", author:"Teddy Roosevelt" },
+  { date:"04/22/2026", quote:"Do what you feel in your heart to be right - for you’ll be criticized anyway.", author:"Eleanor Roosevelt" },
+  { date:"04/23/2026", quote:"Don’t spend a dollar’s worth of time on a ten-cent decision.", author:"Peter Turla" },
+  { date:"04/24/2026", quote:"Dost thou love life? Then do not squander time, for that’s the stuff that life is made of.", author:"Benjamin Franklin" },
+  { date:"04/25/2026", quote:"Every child is an artist. The problem is how to remain an artist once he grows up.", author:"Pablo Picasso" },
+  { date:"04/26/2026", quote:"Education costs money. But then so does ignorance.", author:"Sir Claus Moser" },
+  { date:"04/27/2026", quote:"Eighty percent of success is showing up.", author:"Woody Allen" },
+  { date:"04/28/2026", quote:"Either write something worth reading or do something worth writing.", author:"Benjamin Franklin" },
+  { date:"04/29/2026", quote:"How wonderful it is that nobody need wait a single moment before starting to improve the world.", author:"Anne Frank" },
+  { date:"04/30/2026", quote:"I would rather die of passion than of boredom.", author:"Vincent van Gogh" },
+  { date:"05/01/2026", quote:"If you do what you’ve always done, you’ll get what you’ve always gotten.", author:"Tony Robbins" },
+  { date:"05/02/2026", quote:"It is good to have an end to journey toward; but it is the journey that matters, in the end.", author:"Ernest Hemingway" },
+  { date:"05/03/2026", quote:"Know the true value of time; snatch, seize, and enjoy every moment of it. No idleness, no laziness, no procrastination; Never put off till tomorrow what you can do today.", author:"Lord Chesterfield" },
+  { date:"05/04/2026", quote:"Nothing is a waste of time if you use the experience wisely.", author:"Rodin" },
+  { date:"05/05/2026", quote:"Life shrinks or expands in proportion to one’s courage.", author:"Anais Nin" },
+  { date:"05/06/2026", quote:"Remember that not getting what you want is sometimes a wonderful stroke of luck.", author:"Dalai Lama" },
+  { date:"05/07/2026", quote:"The best revenge is massive success.", author:"Frank Sinatra" },
+  { date:"05/08/2026", quote:"The person who says it cannot be done should not interrupt the person who is doing it.", author:"Chinese Proverb" },
+  { date:"05/09/2026", quote:"Until you value yourself, you won’t value your time. Until you value your time, you will not do anything with it.", author:"M. Scott Peck" },
+  { date:"05/10/2026", quote:"Vision without action is a daydream. Action without vision is a nightmare.", author:"Japanese Proverb" },
+  { date:"05/11/2026", quote:"We can easily forgive a child who is afraid of the dark; the real tragedy of life is when men are afraid of the light.", author:"Plato" },
+  { date:"05/12/2026", quote:"You can never cross the ocean until you have the courage to lose sight of the shore.", author:"Christopher Columbus" },
+  { date:"05/13/2026", quote:"You can’t fall if you don’t climb. But there’s no joy in living your whole life on the ground.", author:"Unknown" },
+  { date:"05/14/2026", quote:"You may be disappointed if you fail, but you are doomed if you don’t try.", author:"Beverly Sills" },
+  { date:"05/15/2026", quote:"You must get good at one of two things. Planting in the spring or begging in the fall.", author:"Jim Rohn" },
+  { date:"05/16/2026", quote:"When I let go of what I am, I become what I might be.", author:"Lao Tzu" },
+  { date:"05/17/2026", quote:"The death rate for people who play it safe and for people who live boldly is the same: 100%.", author:"Patti Digh" },
+  { date:"05/18/2026", quote:"You can’t use up creativity. The more you use, the more you have.", author:"Maya Angelou" },
+  { date:"05/19/2026", quote:"Everything has beauty, but not everyone can see.", author:"Confucius" },
+  { date:"05/20/2026", quote:"I don’t think of the past. The only thing that matters is the everlasting present.", author:"Somerset Maugham" },
+  { date:"05/21/2026", quote:"It is absurd that a man should rule others, who cannot rule himself.", author:"Latin Proverb" },
+  { date:"05/22/2026", quote:"It is never too late to be who you might have been.", author:"George Eliot" },
+  { date:"05/23/2026", quote:"When I hear somebody sigh, ‘Life is hard,’ I am always tempted to ask, ‘Compared to what?’", author:"Sydney Harris" },
+  { date:"05/24/2026", quote:"Some men see things as they are and say why – I dream things that never were and say why not.”", author:"George Bernard Shaw" },
+  { date:"05/25/2026", quote:"There is no greater gift you can give or receive than to honor your calling. It’s why you were born. And how you become most truly alive.", author:"Oprah Winfrey" },
+  { date:"05/26/2026", quote:"If you organize your life around your passion, you can turn your passion into your story and then turn your story into something bigger―something that matters.", author:"Blake Mycoskie" },
+  { date:"05/27/2026", quote:"The self is made, not given.", author:"Barbara Myerhoff" },
+  { date:"05/28/2026", quote:"The secret of success is constancy to purpose.", author:"Benjamin Disraeli" },
+  { date:"05/29/2026", quote:"People who use time wisely spend it on activities that advance their overall purpose in life.", author:"John C. Maxwell" },
+  { date:"05/30/2026", quote:"I would argue that nothing gives life more purpose than the realization that every moment of consciousness is a precious and fragile gift.", author:"Steven Pinker" },
+  { date:"05/31/2026", quote:"There is no greater agony than bearing an untold story inside you.", author:"Maya Angelou" },
+  { date:"06/01/2026", quote:"Great minds have purposes, others have wishes.", author:"Washington Irving" },
+  { date:"06/02/2026", quote:"No man or woman is an island. To exist just for yourself is meaningless. You can achieve the most satisfaction when you feel related to some greater purpose in life, something greater than yourself.", author:"Denis Waitley" },
+  { date:"06/03/2026", quote:"When you stay on purpose and refuse to be discouraged by fear, you align with the infinite self, in which all possibilities exist.", author:"Wayne Dyer" },
+  { date:"06/04/2026", quote:"Attitude is a choice. Happiness is a choice. Optimism is a choice. Kindness is a choice. Giving is a choice. Respect is a choice. Whatever choice you make makes you. Choose wisely.", author:"Roy T. Bennett" },
+  { date:"06/05/2026", quote:"Instead of worrying about what you cannot control, shift your energy to what you can create.", author:"Roy T. Bennett" },
+  { date:"06/06/2026", quote:"It’s not enough to be busy, so are the ants. The question is, what are we busy about?", author:"Henry David Thoreau" },
+  { date:"06/07/2026", quote:"It’s your place in the world; it’s your life. Go on and do all you can with it, and make it the life you want to live.", author:"Mae Jemison" },
+  { date:"06/08/2026", quote:"Look to the future, because that is where you’ll spend the rest of your life.", author:"George Burns" },
+  { date:"06/09/2026", quote:"Never leave till tomorrow that which you can today.", author:"Benjamin Franklin" },
+  { date:"06/10/2026", quote:"Remember no one can make you feel inferior without your consent.", author:"Eleanor Roosevelt" },
+  { date:"06/11/2026", quote:"The great dividing line between success and failure can be expressed in five words: “I did not have time.”", author:"Franklin Field" },
+  { date:"06/12/2026", quote:"The most difficult thing is the decision to act; the rest is merely tenacity.", author:"Amelia Earhart" },
+  { date:"06/13/2026", quote:"The most important question to ask is, what am I becoming?", author:"Jim Rohn" },
+  { date:"06/14/2026", quote:"What you get by achieving your goals is not as important as what you become by achieving your goals.", author:"Zig Ziglar" },
+  { date:"06/15/2026", quote:"I gave myself permission to fail. But I wouldn’t give myself permission not to try.", author:"Steve Pavlina" },
+  { date:"06/16/2026", quote:"You are never too old to set another goal or to dream a new dream.", author:"C.S. Lewis" },
+  { date:"06/17/2026", quote:"A happy person is not a person in a certain set of circumstances, but rather a person with a certain set of attitudes.", author:"Hugh Downs" },
+  { date:"06/18/2026", quote:"If you obey all the rules, you miss all the fun.", author:"Katharine Hepburn" },
+  { date:"06/19/2026", quote:"Just don’t give up trying to do what you really want to do. Where there is love and inspiration, I don’t think you can go wrong.", author:"Ella Fitzgerald" },
+  { date:"06/20/2026", quote:"You see, in life, lots of people know what to do, but few people actually do what they know. Knowing is not enough! You must take action.", author:"Anthony Robbins" },
+  { date:"06/21/2026", quote:"Life is a grindstone, and whether it grinds you down or polishes you up is for you and you alone to decide.", author:"Cavett Robert" },
+  { date:"06/22/2026", quote:"Your only obligation in any lifetime is to be true to yourself.", author:"Richard Bach" },
+  { date:"06/23/2026", quote:"The journey is what brings us happiness not the destination.", author:"Dan Millman" },
+  { date:"06/24/2026", quote:"You never know when a moment and a few sincere words can have an impact on a life.", author:"Zig Ziglar" },
+  { date:"06/25/2026", quote:"First say to yourself what you would be; and then do what you have to do.", author:"Epictetus" },
+  { date:"06/26/2026", quote:"To be upset over what you don’t have is to waste what you do have.", author:"Ken S. Keyes, Jr." },
+  { date:"06/27/2026", quote:"You don’t get to choose how you’re going to die. Or when. But you can decide how you’re going to live now.", author:"Joan Baez" },
+  { date:"06/28/2026", quote:"It is not the strongest of the species that survive, nor the most intelligent, but the one most responsive to change.", author:"Leon C. Megginson" },
+  { date:"06/29/2026", quote:"Optimism is the one quality more associated with success and happiness that any other.", author:"Brian Tracy" },
+  { date:"06/30/2026", quote:"What you do is what matters, not what you think or say or plan.", author:"Jason Fred" },
+  { date:"07/01/2026", quote:"People will doubt what you say but they will believe what you do.", author:"Lewis Cass" },
+  { date:"07/02/2026", quote:"To live a creative life, we must lose our fear of being wrong.", author:"Joseph Chilton Pearce" },
+  { date:"07/03/2026", quote:"We don’t stop playing because we grow old; we grow old because we stop playing.", author:"George Bernard Shaw" },
+  { date:"07/04/2026", quote:"Courage doesn’t mean you don’t get afraid. Courage means you don’t let fear stop you.", author:"Bethany Hamilton" },
+  { date:"07/05/2026", quote:"When it is obvious that the goals cannot be reached, don’t adjust the goals, adjust the action steps.", author:"Confucius" },
+  { date:"07/06/2026", quote:"Too many people are thinking of security instead of opportunity. They seem more afraid of life than death.", author:"James F. Byrnes" },
+  { date:"07/07/2026", quote:"Never mistake knowledge for wisdom. One helps you make a living; the other helps you make a life.", author:"Sandra Carey" },
+  { date:"07/08/2026", quote:"Live your life as an exclamation, not an explanation.", author:"H. Jackson Brown, Jr." },
+  { date:"07/09/2026", quote:"Work like you don’t need the money, love like your heart has never been broken, and dance like no one is watching.", author:"Aurora Greenway" },
+  { date:"07/10/2026", quote:"The world you desired can be won, it exists, it is real, it is possible, it’s yours.", author:"Ayn Rand" },
+  { date:"07/11/2026", quote:"The men who try to do something and fail are infinitely better than those who try to do nothing and succeed.", author:"Lloyd Jones" },
+  { date:"07/12/2026", quote:"If you light a lamp for some else it will also brighten your path.", author:"Buddha" },
+  { date:"07/13/2026", quote:"Experience is not what happens to you; it is what you do with what happens to you.", author:"Aldous Huxley" },
+  { date:"07/14/2026", quote:"Those who dance are considered insane by those who can’t hear the music.", author:"George Carlin" },
+  { date:"07/15/2026", quote:"When you change the way you look at things, the things you look at change.", author:"Wayne Dyer" },
+  { date:"07/16/2026", quote:"Don’t judge each day by the harvest you reap, but by the seeds you plant.", author:"Robert Louis Stevenson" },
+  { date:"07/17/2026", quote:"Happiness is an attitude. We either make ourselves miserable, or happy or strong. The amount of work is the same.", author:"Francesca Reigler" },
+  { date:"07/18/2026", quote:"If you want something you’ve never had, then you’ve got to do something you’ve never done.", author:"Unknown" },
+  { date:"07/19/2026", quote:"Where there is no struggle, there is no strength.", author:"Oprah Winfrey" },
+  { date:"07/20/2026", quote:"Never let the odds keep you from doing what you know in your heart you were meant to do.", author:"H. Jackson Brown, Jr" },
+  { date:"07/21/2026", quote:"Experience life in all possible ways. Good-bad, bitter-sweet, dark-light, summer-winter. Experience all the dualities. Don’t be afraid to experience, because the more experience you have, the more mature you become.", author:"Osho" },
+  { date:"07/22/2026", quote:"If you view all the things that happen to you, both good and bad, as opportunities, then you operate out of a higher level of consciousness.", author:"Les Brown" },
+  { date:"07/23/2026", quote:"Darkness cannot drive out darkness; only light can do that. Hate cannot drive out hate; only love can do that.", author:"Martin Luther King, Jr." },
+  { date:"07/24/2026", quote:"I am an artist at living, my work of art is my life.", author:"D.T. Suzuki" },
+  { date:"07/25/2026", quote:"Knowing others is intelligence; knowing yourself is true wisdom. Mastering others is strength; mastering yourself is true power.", author:"Lao Tzu" },
+  { date:"07/26/2026", quote:"Life is short, live it. Love is rare, grab it. Anger is bad, dump it. Fear is awful, face it. Memory is sweet, cherish it.", author:"Unknown" },
+  { date:"07/27/2026", quote:"In one minute you can change your attitude and in that minute you can change your entire day.", author:"Spencer Johnson" },
+  { date:"07/28/2026", quote:"Success is never permanent, and failure is never final.", author:"Mike Ditka" },
+  { date:"07/29/2026", quote:"Live out of your imagination instead of out of your memory.", author:"Les Brown" },
+  { date:"07/30/2026", quote:"The minute you settle for less than you deserve, you get even less than you settled for.", author:"Maureen Dowd" },
+  { date:"07/31/2026", quote:"There are so many wizards of the computer, stock market, test tube, and spectator sport, but so few of the art of life.", author:"Mantak Chia" },
+  { date:"08/01/2026", quote:"What is now proved was once imagined.", author:"William Blake" },
+  { date:"08/02/2026", quote:"The trick is in what one emphasizes. We either make ourselves miserable, or we make ourselves happy. The amount of work is the same.", author:"Carlos Castaneda" },
+  { date:"08/03/2026", quote:"As you climb the ladder of success, check occasionally to make sure it is leaning against the right wall.", author:"Unknown" },
+  { date:"08/04/2026", quote:"Life is what happens to you while you’re busy making other plans.", author:"John Lennon" },
+  { date:"08/05/2026", quote:"Don’t be afraid your life will end; be afraid that it will never begin.", author:"Grace Hansen" },
+  { date:"08/06/2026", quote:"The greatest discovery of my generation is that a human being can alter his life by altering his attitudes.", author:"William James" },
+  { date:"08/07/2026", quote:"The bitterest tears shed over graves are for words left unsaid and deeds left undone.", author:"Harriet Beecher Stowe" },
+  { date:"08/08/2026", quote:"You cannot always control what goes on outside. But you can always control what goes on inside.", author:"Wayne Dyer" },
+  { date:"08/09/2026", quote:"You were born an original. Don’t die a copy.", author:"John Mason" },
+  { date:"08/10/2026", quote:"Our greatest glory is not in never failing, but in rising every time we fail.", author:"Confucius" },
+  { date:"08/11/2026", quote:"In order to live free and happily, you must sacrifice boredom. It is not always an easy sacrifice.", author:"Richard Bach" },
+  { date:"08/12/2026", quote:"Happiness is not a station you arrive at, but a manner of traveling.", author:"Margaret B. Runbeck" },
+  { date:"08/13/2026", quote:"Smooth seas do not make skillful sailors.", author:"Proverb" },
+  { date:"08/14/2026", quote:"Great spirits have always encountered violent opposition from mediocre minds.", author:"Albert Einstein" },
+  { date:"08/15/2026", quote:"Always be a first-rate version of yourself, instead of a second-rate version of somebody else.", author:"Judy Garland" },
+  { date:"08/16/2026", quote:"Let others lead small lives, but not you. Let others argue over small things, but not you. Let others cry over small hurts, but not you. Let others leave their future in someone else’s hands, but not you.", author:"Jim Rohn" },
+  { date:"08/17/2026", quote:"Some people are so afraid to die that they never begin to live.", author:"Henry Van Dyke" },
+  { date:"08/18/2026", quote:"I’d rather regret the things that I have done than the things that I have not done.", author:"Lucille Ball" },
+  { date:"08/19/2026", quote:"Do you give as much energy to your dreams as you do to your fears?", author:"Unknown" },
+  { date:"08/20/2026", quote:"By being yourself, you put something wonderful in the world that was not there before.", author:"Edwin Elliot" },
+  { date:"08/21/2026", quote:"You may be hurt if you love too much, but you will live in misery if you love too little.", author:"Napoleon Hill" },
+  { date:"08/22/2026", quote:"Be who you are and say what you feel, because those who mind don’t matter, and those who matter don't mind.", author:"Dr. Seuss" },
+  { date:"08/23/2026", quote:"Every choice you make is creating your future. Choose wisely.", author:"Joe Tichio" },
+  { date:"08/24/2026", quote:"A hero is no braver than an ordinary man, but he is braver five minutes longer.", author:"Ralph Waldo Emerson" },
+  { date:"08/25/2026", quote:"Love the life you live. Live the life you love.", author:"Bob Marley" },
+  { date:"08/26/2026", quote:"Learn from yesterday, live for today, hope for tomorrow.", author:"Albert Einstein" },
+  { date:"08/27/2026", quote:"The groundwork of all happiness is health.", author:"Leigh Hunt" },
+  { date:"08/28/2026", quote:"You are what you love, not what loves you.", author:"Donald Kaufman" },
+  { date:"08/29/2026", quote:"The key is not to prioritize what’s on your schedule, but to schedule your priorities.", author:"Stephen Covey" },
+  { date:"08/30/2026", quote:"Man’s mind once stretched to a new idea, never goes back to its original dimensions.", author:"Oliver Wendell Holmes" },
+  { date:"08/31/2026", quote:"Taking time to do nothing often brings everything into perspective.", author:"Doe Zantamata" },
+  { date:"09/01/2026", quote:"Every strike brings me closer to the next home run.", author:"Babe Ruth" },
+  { date:"09/02/2026", quote:"Any fact facing us is not as important as our attitude toward it, for that determines our success or failure.", author:"Norman Vincent Pearle" },
+  { date:"09/03/2026", quote:"Somewhere along the line we stopped believing we could do anything. And if we don’t have our dreams, we have nothing.", author:"Charles Farmer" },
+  { date:"09/04/2026", quote:"There are no great people in this world, only great challenges which ordinary people rise to meet.", author:"Admiral William Halsey, Jr." },
+  { date:"09/05/2026", quote:"Being realistic is the most commonly traveled road to mediocrity.", author:"Will Smith" },
+  { date:"09/06/2026", quote:"We seem to gain wisdom more readily through our failures than through our successes. We always think of failure as the antithesis of success, but it isn’t. Success often lies just on the other side of failure.", author:"Leo Busaglia" },
+  { date:"09/07/2026", quote:"Set goals that make you feel powerful, motivated, and driven when you focus on them.", author:"Steve Pavlina" },
+  { date:"09/08/2026", quote:"Two sure ways to fail - Think and never do or do and never think.", author:"Zig Ziglar" },
+  { date:"09/09/2026", quote:"Give me six hours to chop down a tree and I will spend the first four sharpening the axe.", author:"Abraham Lincoln" },
+  { date:"09/10/2026", quote:"No matter how many mistakes you make or how slow you progress, you are still way ahead of everyone who isn’t trying.", author:"Anthony Robbins" },
+  { date:"09/11/2026", quote:"Don’t be pushed by your problems; be led by your dreams.", author:"Unknown" },
+  { date:"09/12/2026", quote:"The pain you feel today is the strength you feel tomorrow.", author:"Unknown" },
+  { date:"09/13/2026", quote:"It is the mark of an educated mind to be able to entertain a thought without accepting it.", author:"Aristotle" },
+  { date:"09/14/2026", quote:"Life is not a process of discovery, but a process of creation.", author:"Neale Donald Walsch" },
+  { date:"09/15/2026", quote:"It is better to be hated for what you are than to be loved for something you are not.", author:"Andre Gide" },
+  { date:"09/16/2026", quote:"To dare is to lose one’s footing momentarily. To not dare is to lose oneself.", author:"Soren Kierkegaard" },
+  { date:"09/17/2026", quote:"If you love life, don’t waste time, for time is what life is made up of.", author:"Bruce Lee" },
+  { date:"09/18/2026", quote:"Giving into fear doesn’t keep you safe, it keeps you from trying, learning, and succeeding.", author:"Joe Tichio" },
+  { date:"09/19/2026", quote:"Neither failure nor success has the power to change your inner state of being.", author:"Eckhart Tolle" },
+  { date:"09/20/2026", quote:"Take time to enjoy the little things, for one day you may look back and realize they were the big things.", author:"Robert Brault" },
+  { date:"09/21/2026", quote:"The sexiest curve on your body is your smile. Flaunt it!", author:"Unknown" },
+  { date:"09/22/2026", quote:"It takes twenty years to become an overnight success.", author:"Eddie Cantor" },
+  { date:"09/23/2026", quote:"No matter what our circumstances, our greatest limitation isn't the leader above us – it's the spirit within us.", author:"John C. Maxwell" },
+  { date:"09/24/2026", quote:"The more tranquil a man becomes, the greater is his success, his influence, his power for good. Calmness of mind is one of the beautiful jewels of wisdom.", author:"James Allen" },
+  { date:"09/25/2026", quote:"The thing always happens that you really believe in and the belief in a thing makes it happen.", author:"Frank Lloyd Wright" },
+  { date:"09/26/2026", quote:"The road to success is always under construction.", author:"Lily Tomlin" },
+  { date:"09/27/2026", quote:"Hope is not a dream, but a way of making dreams become reality.", author:"L.J. Cardina Suenens" },
+  { date:"09/28/2026", quote:"They can because they think they can.", author:"Virgil" },
+  { date:"09/29/2026", quote:"We are made to persist. That's how we find out who we are.", author:"Tobias Wolff" },
+  { date:"09/30/2026", quote:"Success has nothing to do with what you gain in life or accomplish for yourself. It's what you do for others.", author:"Danny Thomas" },
+  { date:"10/01/2026", quote:"Don’t cry because it’s over. Smile because it happened.", author:"Dr. Seuss" },
+  { date:"10/02/2026", quote:"Risks must be taken, because the greatest hazard in life is to risk nothing.", author:"Leo Buscaglia" },
+  { date:"10/03/2026", quote:"Life is different when we discover what is deeply important to us.", author:"Stephen Covey" },
+  { date:"10/04/2026", quote:"Answer these questions often: What are you doing? Why are you doing it? Where is this going?", author:"Jed McKenna" },
+  { date:"10/05/2026", quote:"One day you will wake up and there won’t be any more time to do the things you’ve always wanted. Do it now.", author:"Paulo Coelho" },
+  { date:"10/06/2026", quote:"The easiest thing is to react. The second easiest is to respond. But the hardest thing is to initiate.", author:"Seth Godin" },
+  { date:"10/07/2026", quote:"Seek not to follow in the footsteps of men of old; seek what they sought.", author:"Matsuo Basho" },
+  { date:"10/08/2026", quote:"Life is a big canvas, throw all the paint on it you can.", author:"Danny Kaye" },
+  { date:"10/09/2026", quote:"It’s never too late to be what you might have been.", author:"George Eliot" },
+  { date:"10/10/2026", quote:"Life is 10% what happens to me and 90% how I react to it.", author:"Charles Swindoll" },
+  { date:"10/11/2026", quote:"Regret for the things we did can be tempered by time; it is regret for the things we did not do that is inconsolable.", author:"Sydney J. Harris" },
+  { date:"10/12/2026", quote:"I fear not the man who has practiced 10,000 kicks once, but I fear the man who has practiced one kick 10,000 times.", author:"Bruce Lee" },
+  { date:"10/13/2026", quote:"Courage is resistance to fear, mastery of fear, not absence of fear.", author:"Mark Twain" },
+  { date:"10/14/2026", quote:"Hoping means seeing that the outcome you want is possible, and then working for it.", author:"Bernie Siegel" },
+  { date:"10/15/2026", quote:"You never lose by loving. You always lose by holding back.", author:"Barbara De Angelis" },
+  { date:"10/16/2026", quote:"If I had to live my life again, I’d make the same mistakes, only sooner.", author:"Tallulah Bankhead" },
+  { date:"10/17/2026", quote:"Trust your own instinct. Your mistakes might as well be your own, instead of someone", author:"else’s." },
+  { date:"10/18/2026", quote:"Happiness is not determined by what’s happening around you, but rather what’s happening inside you. Most people depend on others to gain happiness, but the truth is, it always comes from within.", author:"Unknown" },
+  { date:"10/19/2026", quote:"I slept and I dreamed that life is all joy. I woke and I saw that life is all service. I served and I saw that service is joy.", author:"Kahlil Gibran" },
+  { date:"10/20/2026", quote:"When everything seems to be going against you, remember that the airplane takes off against the wind, not with it.", author:"Henry Ford" },
+  { date:"10/21/2026", quote:"Don’t sweat the small stuff… and it’s all small stuff.", author:"Richard Carlson" },
+  { date:"10/22/2026", quote:"Only the ideas we actually live are of any value.", author:"Hermann Hesse" },
+  { date:"10/23/2026", quote:"Eighty percent of success is showing up.", author:"Woody Allen" },
+  { date:"10/24/2026", quote:"You’re tougher than you think you are, and you can do more than you think you can.", author:"Christopher McDougall" },
+  { date:"10/25/2026", quote:"When you don’t know what you believe, everything becomes an argument. Everything is debatable. But when you stand for something, decisions are obvious.", author:"Jason Fred" },
+  { date:"10/26/2026", quote:"The key question to keep asking is, are you spending your time on the right things? Because time is all you have.", author:"Randy Pausch" },
+  { date:"10/27/2026", quote:"Work as though you would live forever, and live as though you would die today.", author:"Og Mandino" },
+  { date:"10/28/2026", quote:"Courage is never to let your actions be influenced by your fears.", author:"Arthur Koestler" },
+  { date:"10/29/2026", quote:"Remember that everyone you meet is afraid of something, loves something, and has lost something.", author:"Proverb" },
+  { date:"10/30/2026", quote:"Employ your time in improving yourself by other men’s writings, so that you shall gain easily what others have labored hard for.", author:"Socrates" },
+  { date:"10/31/2026", quote:"The days are long, but the years are short.", author:"Unknown" },
+  { date:"11/01/2026", quote:"Remember, happiness doesn’t depend upon who you are or what you have, it depends solely upon what you think.", author:"Dale Carnegie" },
+  { date:"11/02/2026", quote:"There is no such thing as failure. There are only results.", author:"Anthony Robbins" },
+  { date:"11/03/2026", quote:"Don’t let life discourage you; everyone who got where he is had to begin where he was.", author:"Richard L. Evan" },
+  { date:"11/04/2026", quote:"What you do every day matters more than what you do once in a while.", author:"Gretchen Rubin" },
+  { date:"11/05/2026", quote:"Nothing in the world is ever completely wrong. Even a stopped clock is right twice a day.", author:"Paulo Coelho" },
+  { date:"11/06/2026", quote:"You’ve achieved success in your field when you don’t know whether what you’re doing is work or play.", author:"Warren Beatty" },
+  { date:"11/07/2026", quote:"Give whatever you are doing and whoever you are with the gift of attention.", author:"Jim Rohn" },
+  { date:"11/08/2026", quote:"The greatest good you can do for another is not just to share your riches but to reveal to him his own.", author:"Benjamin Disraeli" },
+  { date:"11/09/2026", quote:"At any given moment you have the power to say this is not how the story is going to end.", author:"Unknown" },
+  { date:"11/10/2026", quote:"When you feel like giving up, remember why you held on for so long in the first place.", author:"Unknown" },
+  { date:"11/11/2026", quote:"Life is not always a matter of holding good cards, but sometimes, in playing a poor hand well.", author:"Robert Louis Stevenson" },
+  { date:"11/12/2026", quote:"I do not think there is any other quality so essential to success of any kind as the quality of perseverance. It overcomes almost everything, even nature.", author:"John D. Rockefeller" },
+  { date:"11/13/2026", quote:"Stop acting as if life is a rehearsal. Live this day as if it were your last. The past is over and gone. The future is not guaranteed.", author:"Wayne Dyer" },
+  { date:"11/14/2026", quote:"The worst thing that can happen to you is not striving for what you want.", author:"Jake Steinfeld" },
+  { date:"11/15/2026", quote:"Give today all you have, tomorrow will take care of itself.", author:"Unknown" },
+  { date:"11/16/2026", quote:"If you can find a path with no obstacles, it probably doesn’t lead anywhere.", author:"Frank Clark" },
+  { date:"11/17/2026", quote:"If you wait to do everything until you’re sure it’s right, you’ll probably never do much of anything.", author:"Unknown" },
+  { date:"11/18/2026", quote:"All endings are also beginnings. We just don’t know it at the time.", author:"Mitch Albom" },
+  { date:"11/19/2026", quote:"You may be disappointed if you fail, but you are doomed if you don’t try.", author:"Beverly Sills" },
+  { date:"11/20/2026", quote:"The world has the habit of making room for the man whose words and actions show that he knows where he is going.", author:"Napoleon Hill" },
+  { date:"11/21/2026", quote:"There is no path to Happiness. Happiness is the path. There is no path to Love. Love is the path. There is no path to Peace. Peace is the path.", author:"Dan Millman" },
+  { date:"11/22/2026", quote:"We do not remember days. We remember moments.", author:"Cesare Pavese" },
+  { date:"11/23/2026", quote:"What you are afraid of is never as bad as what you imagine. The fear you let build up in your mind is worse than the situation that actually exists.", author:"Spencer Johnson" },
+  { date:"11/24/2026", quote:"Believe in yourself, never give up, and go about your business with passion, drive and enthusiasm.", author:"Peter Jones" },
+  { date:"11/25/2026", quote:"Circumstances do not make a man, they reveal him.", author:"James Allen" },
+  { date:"11/26/2026", quote:"Feel the fear and do it anyway!", author:"Susan Jeffers" },
+  { date:"11/27/2026", quote:"You only live once, but if you do it right, once is enough.", author:"Mae West" },
+  { date:"11/28/2026", quote:"It’s only possible to live happily ever after on a moment-to-moment basis.", author:"Margaret Bonnano" },
+  { date:"11/29/2026", quote:"At the end of the day, let there be no excuses, no explanations, no regrets.", author:"Steve Maraboli" },
+  { date:"11/30/2026", quote:"Failure is simply the opportunity to begin again, this time more intelligently.", author:"Henry Ford" },
+  { date:"12/01/2026", quote:"If you are never scared, embarrassed, or hurt, it means you never take chances.", author:"Julia Soul" },
+  { date:"12/02/2026", quote:"As you move toward a dream, the dream moves toward you.", author:"Julia Cameron" },
+  { date:"12/03/2026", quote:"The only people with whom you should try to get even are those who have helped you.", author:"John E. Southard" },
+  { date:"12/04/2026", quote:"Limitations live only in our minds. But if we use our imaginations, our possibilities become limitless.", author:"Jamie Paolinetti" },
+  { date:"12/05/2026", quote:"This time like all times is a very good one if we know what to do with it.", author:"Ralph Waldo Emerson" },
+  { date:"12/06/2026", quote:"Most people who fail in their dream fail not from lack ability, but from lack of commitment.", author:"Zig Ziglar" },
+  { date:"12/07/2026", quote:"Fear is not the enemy. It is a compass pointing you to the areas where you need to grow.", author:"Steve Pavlina" },
+  { date:"12/08/2026", quote:"The only one who can tell you ‘you can’t’ is you. And you don’t have to listen.", author:"Nike" },
+  { date:"12/09/2026", quote:"Kites rise highest against the wind, not with it.", author:"Winston Churchill" },
+  { date:"12/10/2026", quote:"We cannot change the cards we are dealt, just how we play the hand.", author:"Randy Pausch" },
+  { date:"12/11/2026", quote:"Worry never robs tomorrow of its sorrow, it only saps today of its joy.", author:"Leo Buscaglia" },
+  { date:"12/12/2026", quote:"Thinking will not overcome fear, but action will.", author:"W. Clement Stone" },
+  { date:"12/13/2026", quote:"One of the easiest ways to begin clarifying what you truly want is to make a list of 30 things you want to do, 30 things you want to have, and 30 things you want to be before you die.", author:"Jack Canfield" },
+  { date:"12/14/2026", quote:"The biggest mistake people make in life is not trying to make a living at doing what they enjoy most.", author:"Malcolm Forbes" },
+  { date:"12/15/2026", quote:"As soon as you trust yourself, you will know how to live.", author:"Goethe" },
+  { date:"12/16/2026", quote:"Without goals, and plans to reach them, you are like a ship that has set sail with no destination.", author:"Fitzhugh Dodson" },
+  { date:"12/17/2026", quote:"The minute I stopped caring what other people thought and started doing what I wanted to do is the minute I finally felt free.", author:"Phil Dunphy" },
+  { date:"12/18/2026", quote:"The place to improve the world is first in one’s own heart and head and hands, and then work outward from there.", author:"Robert M. Pirsig" },
+  { date:"12/19/2026", quote:"Do you really want to be happy? You can begin by being appreciative of who you are and what you’ve got.", author:"Benjamin Hoff" },
+  { date:"12/20/2026", quote:"Two men looked out from prison bars, one saw mud, the other saw stars.", author:"Dale Carnegie" },
+  { date:"12/21/2026", quote:"Change is inevitable. Growth is optional.", author:"John C. Maxwell" },
+  { date:"12/22/2026", quote:"Everybody is a genius. But if you judge a fish by its ability to climb a tree, it will live its whole life believing that it is stupid.", author:"Unknown" },
+  { date:"12/23/2026", quote:"If you go looking for a friend, you’re going to find they’re very scarce. If you go out to be a friend, you’ll find them everywhere.", author:"Zig Ziglar" },
+  { date:"12/24/2026", quote:"Winning isn’t everything, but wanting to win is.", author:"Vince Lombardi" },
+  { date:"12/25/2026", quote:"Man cannot discover new oceans unless he has the courage to lose sight of the shore.", author:"Andre Gide" },
+  { date:"12/26/2026", quote:"Efforts and courage are not enough without purpose and direction.", author:"John F. Kenndy" },
+  { date:"12/27/2026", quote:"Too many people overvalue what they are not and undervalue what they are.", author:"Malcolm Forbes" },
+  { date:"12/28/2026", quote:"If one dream should fall and break into thousand pieces, never be afraid to pick one of those pieces up and begin again.", author:"Flavia Weedn" },
+  { date:"12/29/2026", quote:"There is no passion to be found playing small - in settling for a life that is less than the one you are capable of living.", author:"Nelson Mandela" },
+  { date:"12/30/2026", quote:"It is our choices that show what we truly are, far more than our abilities.", author:"J.K. Rowling" },
+  { date:"12/31/2026", quote:"Yesterday is history. Tomorrow is a mystery. Today is a gift, that’s why it’s called the Present.", author:"Unknown" }
+];
+  </script>
+
+  <script>
+    /**************************************************************************
+     * Utility functions
+     ***************************************************************************/
+    function $(sel, root=document) { return root.querySelector(sel); }
+    function $all(sel, root=document) { return Array.from(root.querySelectorAll(sel)); }
+    function toDate(mmddyyyy) {
+      const [mm, dd, yyyy] = mmddyyyy.split('/').map(s => parseInt(s,10));
+      if (!mm || !dd || !yyyy) return null;
+      return new Date(yyyy, mm-1, dd);
+    }
+    function formatDateHuman(date) {
+      return date.toLocaleDateString('en-GB', { day:'2-digit', month:'long', year:'numeric' });
+    }
+    function escapeText(s) {
+      const div = document.createElement('div');
+      div.textContent = s;
+      return div.innerHTML;
+    }
+
+    /**************************************************************************
+     * App state and initialization
+     ***************************************************************************/
+    const state = {
+      quotes: [],
+      index: 0,
+      format: localStorage.getItem('dq:format') || 'classic',
+      savedGroups: JSON.parse(localStorage.getItem('dq:groups') || '[]'),
+      sendHistory: JSON.parse(localStorage.getItem('dq:history') || '[]'),
+      lastInstalledPrompt: null
+    };
+
+    function loadQuotes(raw) {
+      state.quotes = raw.map(q => ({
+        date: toDate(q.date),
+        quote: q.quote,
+        author: q.author,
+        rawDate: q.date
+      })).filter(q => q.date instanceof Date && !isNaN(q.date));
+      state.quotes.sort((a,b) => a.date - b.date);
+    }
+
+    function findIndexForDate(targetDate) {
+      for (let i=0;i<state.quotes.length;i++){
+        const q = state.quotes[i];
+        if (q.date.getFullYear() === targetDate.getFullYear() &&
+            q.date.getMonth() === targetDate.getMonth() &&
+            q.date.getDate() === targetDate.getDate()) return i;
+      }
+      for (let i = state.quotes.length-1; i>=0; i--) {
+        if (state.quotes[i].date <= targetDate) return i;
+      }
+      return 0;
+    }
+
+    function saveState() {
+      localStorage.setItem('dq:format', state.format);
+      localStorage.setItem('dq:groups', JSON.stringify(state.savedGroups));
+      localStorage.setItem('dq:history', JSON.stringify(state.sendHistory));
+    }
+
+    /**************************************************************************
+     * UI rendering
+     ***************************************************************************/
+    const dom = {
+      quoteText: $('#quote-text'),
+      quoteAuthor: $('#quote-author'),
+      quoteMeta: $('#quote-meta'),
+      preview: $('#whatsapp-preview'),
+      groupInput: $('#group-input'),
+      suggestionsBox: $('#suggestions'),
+      historyList: $('#history-list'),
+      sendCount: $('#send-count'),
+      installBtn: $('#install-btn'),
+      modeClassic: $('#mode-classic'),
+      modeSingle: $('#mode-single'),
+      shareBtn: $('#share-btn'),
+      whatsappBtn: $('#whatsapp-btn'),
+      copyBtn: $('#copy-btn'),
+      downloadBtn: $('#download-btn'),
+      prevBtn: $('#prev-btn'),
+      nextBtn: $('#next-btn'),
+      todayBtn: $('#today-btn'),
+      saveGroupBtn: $('#save-group-btn'),
+      cardStyle: $('#card-style')
+    };
+
+    function renderQuote() {
+      const q = state.quotes[state.index];
+      if (!q) return;
+      dom.quoteText.textContent = q.quote;
+      dom.quoteAuthor.textContent = '— ' + q.author;
+      dom.quoteMeta.textContent = formatDateHuman(q.date);
+      updatePreview();
+    }
+
+    function buildMessage() {
+      const q = state.quotes[state.index];
+      if (!q) return '';
+      if (state.format === 'single') {
+        return `${formatDateHuman(q.date)}\n ${q.quote}\n - ${q.author}.`;
+      } else {
+        return `✨ *Daily Inspiration*\n\n"${q.quote}"\n\n— ${q.author}\n\n📅 ${q.rawDate}`;
+      }
+    }
+
+    function updatePreview() {
+      dom.preview.textContent = buildMessage();
+    }
+
+    function renderHistory() {
+      const list = state.sendHistory.filter(h => {
+        const todayStr = new Date().toISOString().slice(0,10);
+        return h.day === todayStr;
+      });
+      dom.sendCount.textContent = String(list.length);
+      if (!list.length) {
+        dom.historyList.innerHTML = `<div class="small" style="padding:12px 0">No quotes sent yet today.</div>`;
+        return;
+      }
+      dom.historyList.innerHTML = '';
+      list.forEach((item, idx) => {
+        const el = document.createElement('div');
+        el.className = 'history-item';
+        el.innerHTML = `
+          <div class="meta">
+            <div style="font-weight:700">${escapeText(item.group)}</div>
+            <div class="small">"${escapeText(item.quote)}"</div>
+            <div class="small">${escapeText(item.time)}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <button class="btn btn-ghost" data-action="resend" data-idx="${idx}">Resend</button>
+            <button class="btn btn-ghost" data-action="copy" data-idx="${idx}">Copy</button>
+          </div>
+        `;
+        dom.historyList.appendChild(el);
+      });
+    }
+
+    /**************************************************************************
+     * Interactions - share, copy, download
+     ***************************************************************************/
+    async function shareAction() {
+      const msg = buildMessage();
+      const group = dom.groupInput.value.trim();
+      if (navigator.share) {
+        try {
+          await navigator.share({ text: msg });
+          toast('Shared via native share');
+        } catch (err) { /* user cancelled */ }
+      } else {
+        const url = 'https://wa.me/?text=' + encodeURIComponent(msg);
+        window.open(url, '_blank');
+      }
+      if (group) saveSend(group, msg);
+    }
+
+    function whatsappShare() {
+      const msg = buildMessage();
+      const url = 'https://wa.me/?text=' + encodeURIComponent(msg);
+      window.open(url, '_blank');
+      const group = dom.groupInput.value.trim();
+      if (group) saveSend(group, msg);
+    }
+
+    function copyToClipboard(text) {
+      navigator.clipboard?.writeText(text).then(() => {
+        toast('Copied to clipboard');
+      }).catch(() => {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); toast('Copied to clipboard'); } catch(e){ toast('Could not copy'); }
+        ta.remove();
+      });
+    }
+
+    function saveSend(group, fullMessage) {
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+      const day = now.toISOString().slice(0,10);
+      state.sendHistory.unshift({
+        day, time: timeStr, group, quote: state.quotes[state.index].quote.slice(0,120),
+        fullMessage
+      });
+      state.sendHistory = state.sendHistory.slice(0,100);
+      saveState();
+      renderHistory();
+    }
+
+    function resendHistory(idx) {
+      const todayList = state.sendHistory.filter(h => h.day === new Date().toISOString().slice(0,10));
+      const item = todayList[idx];
+      if (!item) return;
+      const url = 'https://wa.me/?text=' + encodeURIComponent(item.fullMessage);
+      window.open(url, '_blank');
+    }
+
+    async function downloadCard() {
+      const q = state.quotes[state.index];
+      if (!q) return;
+      const width = 1200, height=630;
+      const canvas = document.createElement('canvas');
+      canvas.width = width; canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      const style = dom.cardStyle.value;
+      if (style === 'green') {
+        ctx.fillStyle = '#128C7E'; ctx.fillRect(0,0,width,height);
+        ctx.fillStyle = 'white';
+      } else if (style === 'image') {
+        const g = ctx.createLinearGradient(0,0,width,height);
+        g.addColorStop(0,'#3a7bd5'); g.addColorStop(1,'#00d2ff');
+        ctx.fillStyle = g; ctx.fillRect(0,0,width,height);
+        ctx.fillStyle = 'white';
+      } else {
+        ctx.fillStyle = '#fff'; ctx.fillRect(0,0,width,height);
+        ctx.fillStyle = '#111';
+      }
+      const padding = 120;
+      ctx.font = 'bold 44px Arial';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      const maxWidth = width - padding*2;
+      function wrapText(text, x, y, lineHeight) {
+        const words = text.split(' ');
+        let line = '';
+        for (let n = 0; n < words.length; n++) {
+          const testLine = line + words[n] + ' ';
+          const metrics = ctx.measureText(testLine);
+          if (metrics.width > maxWidth && n > 0) {
+            ctx.fillText(line, x, y);
+            line = words[n] + ' ';
+            y += lineHeight;
+          } else {
+            line = testLine;
+          }
+        }
+        ctx.fillText(line.trim(), x, y);
+        return y;
+      }
+      if (style === 'green' || style === 'image') ctx.fillStyle = 'white';
+      else ctx.fillStyle = '#111';
+      ctx.font = '600 44px Georgia, serif';
+      let y = 140;
+      y = wrapText(`"${q.quote}"`, width/2, y, 56) + 40;
+      ctx.font = '600 32px Arial';
+      ctx.fillText(`— ${q.author}`, width/2, y);
+      ctx.font = '18px Arial';
+      ctx.fillStyle = (style === 'green' || style === 'image') ? 'rgba(255,255,255,0.9)' : '#666';
+      ctx.fillText(formatDateHuman(q.date), width/2, height - 80);
+      canvas.toBlob(blob => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `quote-${q.rawDate.replace(/\//g,'-')}.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        toast('PNG downloaded');
+      }, 'image/png', 0.92);
+    }
+
+    /**************************************************************************
+     * Toasts and helpers
+     ***************************************************************************/
+    let toastTimer = null;
+    function toast(msg, ms=2000) {
+      let t = document.getElementById('dq-toast');
+      if (!t) {
+        t = document.createElement('div');
+        t.id = 'dq-toast';
+        Object.assign(t.style, { position:'fixed', right:'20px', bottom:'20px', padding:'10px 14px', background:'#222', color:'#fff', borderRadius:'8px', boxShadow:'0 8px 30px rgba(0,0,0,0.3)', zIndex:9999 });
+        document.body.appendChild(t);
+      }
+      t.textContent = msg;
+      t.style.opacity = '1';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(()=> { t.style.opacity='0'; }, ms);
+    }
+
+    /**************************************************************************
+     * Group suggestions (simple)
+     ***************************************************************************/
+    function bindGroupSuggestions() {
+      const input = dom.groupInput;
+      const box = dom.suggestionsBox;
+
+      input.addEventListener('input', () => {
+        const v = input.value.trim().toLowerCase();
+        if (!v) { box.style.display = 'none'; return; }
+        const matches = state.savedGroups.filter(g => g.toLowerCase().includes(v));
+        if (!matches.length) { box.style.display = 'none'; return; }
+        box.innerHTML = matches.map(g =>
+          `<div class="suggestion-item" data-name="${escapeText(g)}">${escapeText(g)}</div>`
+        ).join('');
+        box.style.display = 'block';
+      });
+
+      document.addEventListener('click', e => {
+        if (e.target === input) return;
+        if (e.target.closest && e.target.closest('#suggestions')) return;
+        box.style.display = 'none';
+      });
+
+      box.addEventListener('click', (e) => {
+        const it = e.target.closest('.suggestion-item');
+        if (!it) return;
+        const name = it.dataset.name;
+        input.value = name;
+        box.style.display = 'none';
+      });
+    }
+
+    /**************************************************************************
+     * Event wiring
+     ***************************************************************************/
+    function wireEvents() {
+      dom.modeClassic.addEventListener('click', () => { state.format='classic'; localStorage.setItem('dq:format','classic'); dom.modeClassic.classList.add('active'); dom.modeSingle.classList.remove('active'); updatePreview();});
+      dom.modeSingle.addEventListener('click', () => { state.format='single'; localStorage.setItem('dq:format','single'); dom.modeClassic.classList.remove('active'); dom.modeSingle.classList.add('active'); updatePreview();});
+
+      dom.prevBtn.addEventListener('click', ()=>{ state.index = (state.index-1+state.quotes.length)%state.quotes.length; renderQuote();});
+      dom.nextBtn.addEventListener('click', ()=>{ state.index = (state.index+1)%state.quotes.length; renderQuote();});
+      dom.todayBtn.addEventListener('click', ()=>{ const today = new Date(); state.index = findIndexForDate(today); renderQuote();});
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') dom.prevBtn.click();
+        if (e.key === 'ArrowRight') dom.nextBtn.click();
+        if (e.key === 'Enter') dom.shareBtn.focus();
+      });
+
+      dom.shareBtn.addEventListener('click', shareAction);
+      dom.whatsappBtn.addEventListener('click', whatsappShare);
+      dom.copyBtn.addEventListener('click', ()=> copyToClipboard(buildMessage()));
+      dom.downloadBtn.addEventListener('click', downloadCard);
+
+      dom.saveGroupBtn.addEventListener('click', ()=> {
+        const name = dom.groupInput.value.trim();
+        if (!name) { toast('Enter a group name to save'); return; }
+        if (!state.savedGroups.includes(name)) {
+          state.savedGroups.push(name);
+          saveState();
+          toast('Group saved');
+        } else toast('Group already saved');
+      });
+
+      dom.historyList.addEventListener('click', (e) => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const idx = parseInt(btn.dataset.idx,10);
+        if (action === 'resend') {
+          resendHistory(idx);
+        } else if (action === 'copy') {
+          const todayList = state.sendHistory.filter(h => h.day === new Date().toISOString().slice(0,10));
+          const item = todayList[idx];
+          if (item) copyToClipboard(item.fullMessage);
+        }
+      });
+
+      bindGroupSuggestions();
+    }
+
+    /**************************************************************************
+     * PWA & Service worker (runtime blob approach so this is single-file)
+     ***************************************************************************/
+    async function registerPWA() {
+      const manifest = {
+        name: "Daily Quotes Hub",
+        short_name: "QuotesHub",
+        start_url: ".",
+        display: "standalone",
+        background_color: "#ffffff",
+        theme_color: "#128C7E",
+        icons: [
+          { src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='192' height='192'%3E%3Crect fill='%23128C7E' width='100%25' height='100%25'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-size='80' font-family='Arial' fill='white'%3E%F0%9F%92%AC%3C/text%3E%3C/svg%3E", sizes:"192x192", type:"image/svg+xml" }
+        ]
+      };
+      const mf = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+      const mfUrl = URL.createObjectURL(mf);
+      const link = document.createElement('link');
+      link.rel = 'manifest';
+      link.href = mfUrl;
+      document.head.appendChild(link);
+
+      if ('serviceWorker' in navigator) {
+        const swCode = `
+          const CACHE_NAME = 'dq-cache-v1';
+          const ASSETS = ['.'];
+          self.addEventListener('install', event => {
+            self.skipWaiting();
+            event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS)));
+          });
+          self.addEventListener('activate', event => {
+            event.waitUntil(self.clients.claim());
+          });
+          self.addEventListener('fetch', event => {
+            event.respondWith(fetch(event.request).catch(()=> caches.match(event.request)));
+          });
+        `;
+        const swBlob = new Blob([swCode], { type: 'application/javascript' });
+        const swUrl = URL.createObjectURL(swBlob);
+        try {
+          await navigator.serviceWorker.register(swUrl);
+          console.log('ServiceWorker registered');
+        } catch (err) {
+          console.warn('ServiceWorker failed', err);
+        }
+      }
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        state.lastInstalledPrompt = e;
+        dom.installBtn.style.display = 'inline-block';
+      });
+      dom.installBtn.addEventListener('click', async () => {
+        if (state.lastInstalledPrompt) {
+          state.lastInstalledPrompt.prompt();
+          const choice = await state.lastInstalledPrompt.userChoice;
+          if (choice.outcome === 'accepted') toast('App installed');
+          state.lastInstalledPrompt = null;
+          dom.installBtn.style.display = 'none';
+        }
+      });
+    }
+
+    /**************************************************************************
+     * Welcome overlay logic (shows once per day; also "Don't show again today")
+     ***************************************************************************/
+    function showWelcomeIfNeeded() {
+      const key = 'dq:welcomeLastShown';
+      const today = new Date().toISOString().slice(0,10);
+      const last = localStorage.getItem(key);
+      if (last !== today) {
+        const overlay = document.getElementById('welcome-overlay');
+        overlay.classList.add('show');
+        overlay.setAttribute('aria-hidden','false');
+        // set when user chooses; if you want to auto-set when shown, uncomment:
+        // localStorage.setItem(key, today);
+      }
+    }
+    function closeWelcome() {
+      const overlay = document.getElementById('welcome-overlay');
+      overlay.classList.remove('show');
+      overlay.setAttribute('aria-hidden','true');
+    }
+    // hide for the rest of today (set localStorage)
+    function hideWelcomeToday() {
+      const key = 'dq:welcomeLastShown';
+      const today = new Date().toISOString().slice(0,10);
+      localStorage.setItem(key, today);
+      closeWelcome();
+    }
+
+    /**************************************************************************
+     * Boot
+     ***************************************************************************/
+    function initApp(){
+      loadQuotes(QUOTES_RAW);
+      wireEvents();
+      if (state.format === 'single') {
+        dom.modeClassic.classList.remove('active');
+        dom.modeSingle.classList.add('active');
+      } else {
+        dom.modeClassic.classList.add('active');
+        dom.modeSingle.classList.remove('active');
+      }
+
+      const today = new Date();
+      state.index = findIndexForDate(today);
+      renderQuote();
+      renderHistory();
+
+      $('#current-date').textContent = today.toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+
+      registerPWA();
+
+      // Welcome overlay wiring
+      document.getElementById('welcome-continue').addEventListener('click', () => {
+        // mark shown today and close
+        const key = 'dq:welcomeLastShown';
+        localStorage.setItem(key, new Date().toISOString().slice(0,10));
+        closeWelcome();
+      });
+      document.getElementById('welcome-hide-today').addEventListener('click', hideWelcomeToday);
+
+      // finally show if needed
+      showWelcomeIfNeeded();
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
